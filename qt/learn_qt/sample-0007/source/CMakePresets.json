@@ -43,7 +43,7 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "BUILD_TESTING": true,
-        "CMAKE_EXPORT_COMPILE_COMMANDS": false
+        "CMAKE_EXPORT_COMPILE_COMMANDS": true
       }
     }
   ],

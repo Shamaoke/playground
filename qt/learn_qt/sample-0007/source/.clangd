@@ -1,7 +1,16 @@
-
+---
+If:
+  PathExclude: status_provider_test\.cc
 CompileFlags:
   CompilationDatabase: ../build-debug
 
+---
+If:
+  PathMatch: status_provider_test\.cc
+CompileFlags:
+  CompilationDatabase: ../build-test
+
+---
 Completion:
   ##
   ## Add `#include` directives when accepting code completions. Config equivalent
