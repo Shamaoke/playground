@@ -15,7 +15,11 @@ class TestApplication
     ## `Process.spawn` подтверждает запуск процесса, но не готовность приложения
     ## к обработке RPC-команд. Повторяем проверку, пока сервер не начнёт
     ## принимать запросы и Spix не сможет обнаружить окно приложения.
-    Process.clock_gettime(Process::CLOCK_MONOTONIC).then do |started_at|
+    Process.clock_gettime(Process::CLOCK_MONOTONIC).then do
+
+      started_at = _1
+      wait = 5.0
+      deadline = [started_at, wait].sum
 
       loop do
         begin
@@ -24,7 +28,7 @@ class TestApplication
           ## Сервер не готов к приему сообщений.
         end
 
-        if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= (started_at + 5.0)
+        if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
           raise 'Превышен интервал ожидания готовности сервера!'
         end
 
