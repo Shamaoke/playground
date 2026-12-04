@@ -1,0 +1,8 @@
+#! /usr/bin/env zsh
+
+declare cfile="${0:A:h:h:h:h}/compose.yml"
+
+function main TRAPEXIT {
+  docker compose --file $cfile down --rmi all
+}
+

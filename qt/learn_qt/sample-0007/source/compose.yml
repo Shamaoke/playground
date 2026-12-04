@@ -1,0 +1,19 @@
+
+name: sample-0007
+
+services:
+  app:
+    image: sample-0007:release
+    network_mode: none
+    container_name: sample-0007
+    build:
+      context: ..
+      dockerfile: source/Dockerfile
+      target: run
+    environment:
+      DISPLAY: "${DISPLAY:?Укажите DISPLAY}"
+      QT_QPA_PLATFORM: xcb
+      QT_QUICK_BACKEND: software
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:ro
+
