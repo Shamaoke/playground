@@ -8,9 +8,9 @@
 
 ## Окружение ##
 
-- Linux, Qt 6.12 или новее с модулями Gui, Qml и Quick.
+- Linux, Qt 6.11 или новее с модулями Gui, Qml и Quick.
 
-- CMake 4.4 или новее, Ninja и Clang с поддержкой C++23.
+- CMake 4.2 или новее, Ninja, Clang с поддержкой C++23 и компоновщик LLD.
 
 Для тестовой сборки дополнительно требуются Qt Test, локально собранные
 Spix и AnyRPC, а для запуска Ruby-клиента и Cucumber — Ruby и Bundler.
