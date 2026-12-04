@@ -1,5 +1,10 @@
 /.cache/
 /bin/
+!/source/bin/
+/source/bin/*
+!/source/bin/docker/
+/source/bin/docker/*
+!/source/bin/docker/compose/
 /build-*/
 /vendor/source/
 /vendor/build/
