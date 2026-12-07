@@ -1,7 +1,8 @@
 
 /// Учебное приложение Qt Quick для проверки тестовой инфраструктуры.
-/// Интерфейс описан встроенной строкой QML, а статусные сообщения предоставляет
-/// объект C++ `StatusProvider`, передаваемый корневому элементу интерфейса.
+/// Структура интерфейса и параметры оформления заданы в двух строках QML.
+/// Статусные сообщения предоставляет объект C++ `StatusProvider`,
+/// передаваемый корневому элементу интерфейса.
 /// В сборке с `BUILD_TESTING` приложение запускает XML-RPC-сервер Spix,
 /// позволяющий Ruby-клиенту и сценариям Cucumber управлять интерфейсом.
 
@@ -71,6 +72,68 @@ auto main(int argc, char** argv) -> int {
     QStringLiteral("StatusProvider cannot be created from QML.")
   );
 
+  /// Определить функцию создания объекта темы из встроенного QML.
+  /// Отдельная строка хранит параметры оформления отдельно от структуры
+  /// интерфейса, сохраняя оба описания в `main.cc`.
+  /// Функция загружает описание и создаёт объект в движке, запросившем тему.
+  auto initTheme {
+
+    [ ](QQmlEngine* qmlEngine, [[maybe_unused]] QJSEngine* jsEngine) {
+
+      auto component { QQmlComponent { qmlEngine } };
+
+      auto data {
+        R"qml(
+          import QtQuick
+
+          QtObject {
+
+            readonly property real buttonWidth: 180
+            readonly property real buttonHeight: 60
+
+            readonly property real buttonRadius: 6
+
+            readonly property real contentSpacing: 10
+
+            readonly property string fontFamily: "Iosevka Aile Semibold"
+            readonly property int fontPixelSize: 24
+
+            readonly property color windowBackgroundColor: Qt.hsva(0.000, 0.000, 1.000, 1.000)
+
+            readonly property color buttonColor: Qt.hsva(0.583, 0.800, 0.667, 1.000)
+            readonly property color buttonPressedColor: Qt.hsva(0.917, 0.800, 0.667, 1.000)
+
+            readonly property color buttonTextColor: Qt.hsva(0.000, 0.000, 1.000, 1.000)
+            readonly property color statusTextColor: Qt.hsva(0.000, 0.000, 0.267, 1.000)
+          }
+        )qml"
+      };
+
+      auto url { QUrl { } };
+
+      component.setData(data, url);
+
+      auto theme { component.create( ) };
+
+      if (theme == nullptr) {
+        qWarning( ) << "Failed to create Theme:" << component.errors( );
+      }
+
+      return theme;
+    }
+  };
+
+  /// Зарегистрировать `Theme` как синглтон модуля `Sample_0007` версии 1.0.
+  /// При первом обращении к `Theme` движок вызывает `initTheme` и сохраняет
+  /// созданный объект. Компоненты, импортирующие модуль, используют его
+  /// как общий источник параметров оформления.
+  qmlRegisterSingletonType<QObject>(
+    "Sample_0007",
+    1, 0,
+    "Theme",
+    initTheme
+  );
+
   /// Создать экземпляр поставщика статусных сообщений в C++.
   /// Его адрес будет передан обязательному свойству `statusProvider` в QML.
   /// Объект объявлен до `view`, чтобы жить дольше окна, его QML-движка
@@ -117,14 +180,11 @@ auto main(int argc, char** argv) -> int {
 
           property string status: main.statusProvider.ready( )
 
-          width: 800
-          height: 600
-
-          color: "#ffffff"
+          color: Theme.windowBackgroundColor
 
           Column {
 
-            spacing: 10
+            spacing: Theme.contentSpacing
 
             anchors.centerIn: parent
 
@@ -139,12 +199,14 @@ auto main(int argc, char** argv) -> int {
 
               anchors.horizontalCenter: parent.horizontalCenter
 
-              width: 180
-              height: 60
+              width: Theme.buttonWidth
+              height: Theme.buttonHeight
 
-              radius: 6
+              radius: Theme.buttonRadius
 
-              color: (mousePressed || spacePressed) ? "#aa2266" : "#2266aa"
+              color: (mousePressed || spacePressed)
+                ? Theme.buttonPressedColor
+                : Theme.buttonColor
 
               focus: true
 
@@ -152,10 +214,10 @@ auto main(int argc, char** argv) -> int {
 
                 anchors.centerIn: parent
 
-                font.family: "Iosevka Aile Semibold"
-                font.pixelSize: 24
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontPixelSize
 
-                color: "#ffffff"
+                color: Theme.buttonTextColor
 
                 text: "Нажать"
               }
@@ -186,10 +248,10 @@ auto main(int argc, char** argv) -> int {
 
               anchors.horizontalCenter: parent.horizontalCenter
 
-              font.family: "Iosevka Aile Semibold"
-              font.pixelSize: 24
+              font.family: Theme.fontFamily
+              font.pixelSize: Theme.fontPixelSize
 
-              color: "#444444"
+              color: Theme.statusTextColor
 
               text: `Статус | ${main.status}`
             }
@@ -243,20 +305,25 @@ auto main(int argc, char** argv) -> int {
   /// а не отображаемый заголовок окна.
   view.setObjectName("window");
 
+  /// Подгонять корневой элемент QML под размеры окна.
+  /// Ширина и высота корневого элемента будут обновляться при изменении
+  /// размера окна. Эти значения послужат основой для масштабирования интерфейса.
+  view.setResizeMode(QQuickView::SizeRootObjectToView);
+
+  /// Задать начальный размер области содержимого окна 800×600.
+  /// Вызвать `resize()` до `setContent()`, чтобы корневой элемент QML
+  /// сразу получил размеры окна при установке содержимого.
+  view.resize(800, 600);
+
   /// Установить созданный корневой объект QML как содержимое окна.
   /// Передать URL компонента, сам компонент и объект `root`, полученный
   /// через `createWithInitialProperties()` с заданным поставщиком сообщений.
   view.setContent(url, &component, root);
 
-  /// Задать размер области содержимого окна 800×600 перед его показом.
-  /// Эти размеры совпадают с шириной и высотой корневого `Rectangle` в QML.
-  view.resize(800, 600);
-
   /// Показать окно с подготовленным интерфейсом QML.
   /// Обработку ввода и обновление интерфейса обеспечит цикл событий,
   /// который будет запущен ниже вызовом `app.exec()`.
   view.show( );
-
 
 /// Включить управление интерфейсом через Spix только в тестовой сборке.
 /// Макрос `BUILD_TESTING` задаётся в CMake при включении одноимённой опции.
