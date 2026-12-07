@@ -41,6 +41,140 @@
 /// методы `ready()`, `mousePressed()` и `spacePressed()` для получения сообщений.
 #include "status_provider.hh"
 
+namespace qml {
+
+  /// Хранить встроенное описание темы в `QByteArray` для загрузки через
+  /// `QQmlComponent::setData()`. Макрос `QByteArrayLiteral` использует байты
+  /// строкового литерала без их копирования при создании массива.
+  auto const theme {
+    QByteArrayLiteral(R"qml(
+      import QtQuick
+
+      QtObject {
+
+        readonly property real buttonWidth: 180
+        readonly property real buttonHeight: 60
+
+        readonly property real buttonRadius: 6
+
+        readonly property real contentSpacing: 10
+
+        readonly property string fontFamily: "Iosevka Aile Semibold"
+        readonly property int fontPixelSize: 24
+
+        readonly property color windowBackgroundColor: Qt.hsva(0.000, 0.000, 1.000, 1.000)
+
+        readonly property color buttonColor: Qt.hsva(0.583, 0.800, 0.667, 1.000)
+        readonly property color buttonPressedColor: Qt.hsva(0.917, 0.800, 0.667, 1.000)
+
+        readonly property color buttonTextColor: Qt.hsva(0.000, 0.000, 1.000, 1.000)
+        readonly property color statusTextColor: Qt.hsva(0.000, 0.000, 0.267, 1.000)
+      }
+    )qml")
+  };
+
+  /// Сохранить описание интерфейса QML в массиве байтов для передачи в `setData()`.
+  /// Встроенный текст позволяет держать учебный пример в одном файле
+  /// вместе с кодом создания и настройки интерфейса.
+  /// Сырой строковый литерал `R"qml(...)qml"` сохраняет переводы строк,
+  /// кавычки и обратные косые черты без экранирования средствами C++.
+  auto const ui {
+    QByteArrayLiteral(R"qml(
+      import QtQuick
+
+      import Sample_0007 1.0
+
+      Rectangle {
+
+        id: main
+
+        objectName: "main"
+
+        required property StatusProvider statusProvider
+
+        property string status: main.statusProvider.ready( )
+
+        color: Theme.windowBackgroundColor
+
+        Column {
+
+          spacing: Theme.contentSpacing
+
+          anchors.centerIn: parent
+
+          Rectangle {
+
+            id: button
+
+            property bool spacePressed: false
+            property bool mousePressed: mouseArea.pressed
+
+            objectName: "button"
+
+            anchors.horizontalCenter: parent.horizontalCenter
+
+            width: Theme.buttonWidth
+            height: Theme.buttonHeight
+
+            radius: Theme.buttonRadius
+
+            color: (mousePressed || spacePressed)
+              ? Theme.buttonPressedColor
+              : Theme.buttonColor
+
+            focus: true
+
+            Text {
+
+              anchors.centerIn: parent
+
+              font.family: Theme.fontFamily
+              font.pixelSize: Theme.fontPixelSize
+
+              color: Theme.buttonTextColor
+
+              text: "Нажать"
+            }
+
+            MouseArea {
+
+              id: mouseArea
+
+              anchors.fill: parent
+
+              onPressed: main.status = main.statusProvider.mousePressed( )
+            }
+
+            Keys.onSpacePressed: ( ) => {
+              button.spacePressed = true
+              main.status = main.statusProvider.spacePressed( )
+            }
+
+            Keys.onReleased: (event) => {
+              if (event.key == Qt.Key_Space) {
+                button.spacePressed = false
+                event.accepted = true
+              }
+            }
+          }
+
+          Text {
+
+            anchors.horizontalCenter: parent.horizontalCenter
+
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontPixelSize
+
+            color: Theme.statusTextColor
+
+            text: `Статус | ${main.status}`
+          }
+        }
+      }
+    )qml")
+  };
+}
+
 /// Точка входа: создать приложение Qt, связать объект C++ с интерфейсом QML
 /// и показать окно. В тестовой сборке включить управление через Spix.
 /// Запустить цикл обработки событий и вернуть результат его завершения.
@@ -82,36 +216,9 @@ auto main(int argc, char** argv) -> int {
 
       auto component { QQmlComponent { qmlEngine } };
 
-      auto data {
-        R"qml(
-          import QtQuick
-
-          QtObject {
-
-            readonly property real buttonWidth: 180
-            readonly property real buttonHeight: 60
-
-            readonly property real buttonRadius: 6
-
-            readonly property real contentSpacing: 10
-
-            readonly property string fontFamily: "Iosevka Aile Semibold"
-            readonly property int fontPixelSize: 24
-
-            readonly property color windowBackgroundColor: Qt.hsva(0.000, 0.000, 1.000, 1.000)
-
-            readonly property color buttonColor: Qt.hsva(0.583, 0.800, 0.667, 1.000)
-            readonly property color buttonPressedColor: Qt.hsva(0.917, 0.800, 0.667, 1.000)
-
-            readonly property color buttonTextColor: Qt.hsva(0.000, 0.000, 1.000, 1.000)
-            readonly property color statusTextColor: Qt.hsva(0.000, 0.000, 0.267, 1.000)
-          }
-        )qml"
-      };
-
       auto url { QUrl { } };
 
-      component.setData(data, url);
+      component.setData(qml::theme, url);
 
       auto theme { component.create( ) };
 
@@ -158,116 +265,13 @@ auto main(int argc, char** argv) -> int {
   /// относительных путей здесь явно не задаются.
   auto url { QUrl { } };
 
-  /// Сохранить описание интерфейса QML в массиве байтов для передачи в `setData()`.
-  /// Встроенный текст позволяет держать учебный пример в одном файле
-  /// вместе с кодом создания и настройки интерфейса.
-  /// Сырой строковый литерал `R"qml(...)qml"` сохраняет переводы строк,
-  /// кавычки и обратные косые черты без экранирования средствами C++.
-  auto data {
-    QByteArray {
-      R"qml(
-        import QtQuick
-
-        import Sample_0007 1.0
-
-        Rectangle {
-
-          id: main
-
-          objectName: "main"
-
-          required property StatusProvider statusProvider
-
-          property string status: main.statusProvider.ready( )
-
-          color: Theme.windowBackgroundColor
-
-          Column {
-
-            spacing: Theme.contentSpacing
-
-            anchors.centerIn: parent
-
-            Rectangle {
-
-              id: button
-
-              property bool spacePressed: false
-              property bool mousePressed: mouseArea.pressed
-
-              objectName: "button"
-
-              anchors.horizontalCenter: parent.horizontalCenter
-
-              width: Theme.buttonWidth
-              height: Theme.buttonHeight
-
-              radius: Theme.buttonRadius
-
-              color: (mousePressed || spacePressed)
-                ? Theme.buttonPressedColor
-                : Theme.buttonColor
-
-              focus: true
-
-              Text {
-
-                anchors.centerIn: parent
-
-                font.family: Theme.fontFamily
-                font.pixelSize: Theme.fontPixelSize
-
-                color: Theme.buttonTextColor
-
-                text: "Нажать"
-              }
-
-              MouseArea {
-
-                id: mouseArea
-
-                anchors.fill: parent
-
-                onPressed: main.status = main.statusProvider.mousePressed( )
-              }
-
-              Keys.onSpacePressed: ( ) => {
-                button.spacePressed = true
-                main.status = main.statusProvider.spacePressed( )
-              }
-
-              Keys.onReleased: (event) => {
-                if (event.key == Qt.Key_Space) {
-                  button.spacePressed = false
-                  event.accepted = true
-                }
-              }
-            }
-
-            Text {
-
-              anchors.horizontalCenter: parent.horizontalCenter
-
-              font.family: Theme.fontFamily
-              font.pixelSize: Theme.fontPixelSize
-
-              color: Theme.statusTextColor
-
-              text: `Статус | ${main.status}`
-            }
-          }
-        }
-      )qml"
-    }
-  };
-
-  /// Загрузить и скомпилировать встроенное описание QML из `data`.
+  /// Загрузить и скомпилировать встроенное описание QML из `qml::ui`.
   /// URL задаёт имя компонента и базу для разрешения относительных путей.
   /// В этом примере QML встроен в программу, а собственный адрес компонента
   /// и базовый путь к ресурсам не требуются, поэтому URL оставлен пустым.
   /// Создание экземпляра корневого объекта выполнить отдельно, чтобы задать
   /// обязательное свойство `statusProvider` через начальные значения.
-  component.setData(data, url);
+  component.setData(qml::ui, url);
 
   /// Подготовить начальные значения свойств корневого объекта QML.
   /// `QVariantMap` сопоставляет имена свойств их значениям. Ключ `statusProvider`
