@@ -55,6 +55,135 @@ FROM install AS build
   ## Осуществить сборку указанного пресета
   RUN cmake --build --preset release
 
+## Подготовить образ для сборки и запуска тестов
+##
+## Наследование от `install` позволяет использовать для тестовой сборки
+## те же инструменты и пакеты Qt, что и для релизной. Дополнительные
+## зависимости для тестов устанавливаются на этом этапе.
+FROM install AS test
+
+  ## Задать ревизию AnyRPC, под которую подготовлен локальный патч
+  ARG ANYRPC_REVISION=b1949b3d40849229055ae75cf5334b9d08579502
+
+  ## Задать ревизию Spix, под которую подготовлен локальный патч
+  ARG SPIX_REVISION=57cf7105e1250b999104d6439df7f449ba1afe93
+
+  ## Задать адрес репозитория AnyRPC для загрузки исходников
+  ARG ANYRPC_REPO=https://github.com/sgieseking/anyrpc.git
+
+  ## Задать адрес репозитория Spix для загрузки исходников
+  ARG SPIX_REPO=https://github.com/faaxm/spix.git
+
+  ## Установить Git для загрузки исходников зависимостей Spix и AnyRPC
+  RUN apk add git
+
+  ## Задать общий рабочий каталог для исходников приложения и зависимостей
+  WORKDIR /build
+
+  ## Скопировать в образ патчи для AnyRPC и Spix
+  COPY vendor/patches/ vendor/patches/
+
+  ## Скопировать пресеты CMake для сборки и установки AnyRPC и Spix
+  COPY vendor/presets/ vendor/presets/
+
+  ## Клонировать репозиторий AnyRPC
+  ##
+  ## `--revision` сразу выписывает файлы указанного коммита. Это позволяет
+  ## при каждой сборке применять патч к одной и той же версии исходников.
+  ##
+  ## При самом первом клонировании AnyRPC для `sample-0007` этот коммит был
+  ## вершиной ветки `master`. Именно эта версия является целевой для патча AnyRPC.
+  RUN git clone --revision=${ANYRPC_REVISION} ${ANYRPC_REPO} vendor/source/anyrpc
+
+  ## Применить локальный патч AnyRPC
+  ##
+  ## Патч добавляет файл конфигурации пакета `AnyRPCConfig.cmake`. Этот файл
+  ## объявляет цель `AnyRPC::anyrpc` с путями к библиотеке и заголовкам, чтобы
+  ## CMake мог подключить установленный AnyRPC в команду компоновки при сборке
+  ## Spix и `sample-0007`.
+  RUN git -C vendor/source/anyrpc apply ../../patches/anyrpc-local-support.patch
+
+  ## Поместить `CMakePresets.json` в корень исходников AnyRPC, где его ищет CMake
+  RUN cp vendor/presets/anyrpc/CMakePresets.json vendor/source/anyrpc/CMakePresets.json
+
+  ## Задать каталог исходников AnyRPC рабочим для команд CMake
+  WORKDIR /build/vendor/source/anyrpc
+
+  ## Сгенерировать файлы сборки Ninja для AnyRPC по пресету `default`
+  RUN cmake --preset default
+
+  ## Собрать разделяемую библиотеку AnyRPC по пресету `default`
+  RUN cmake --build --preset default
+
+  ## Установить AnyRPC в `/build/vendor/install` для последующей сборки Spix
+  RUN cmake --build --preset install
+
+  ## Вернуться в `/build` для подготовки исходников Spix
+  WORKDIR /build
+
+  ##
+  ## Клонировать репозиторий Spix
+  ##
+  ## `--revision` выписывает файлы указанного коммита, а не того, что будет
+  ## вершиной ветки по умолчанию на момент, когда будет выполняться команда
+  ## клонирования. Это позволит при каждой сборке применять патч к одной
+  ## и той же версии исходников и таким образом устранить возможные проблемы
+  ## несовместимости.
+  ##
+  RUN git clone --revision=${SPIX_REVISION} ${SPIX_REPO} vendor/source/spix
+
+  ##
+  ## Применить локальный патч Spix
+  ##
+  ## Патч вносит следующие изменения:
+  ##
+  ## + Обновляет вызовы конструкторов `QMouseEvent`, `QDragEnterEvent`
+  ##   и `QDragMoveEvent` и методов преобразования `QVariant`, чтобы убрать
+  ##   предупреждения об устаревшем API при сборке с Qt 6.
+  ##
+  ## + Добавляет RPC-команды `mousePress`, `mouseRelease`, `keyPress`
+  ##   и `keyRelease`, чтобы сценарии Cucumber могли выдерживать паузу
+  ##   между нажатием и отпусканием.
+  ##
+  ## + Добавляет модульные тесты Spix для новых команд ввода и описывает
+  ##   эти команды в `docs/rpc-api.md`.
+  ##
+  RUN git -C vendor/source/spix apply ../../patches/spix-local-support.patch
+
+  ## Поместить `CMakePresets.json` в корень исходников Spix, где его ищет CMake
+  RUN cp vendor/presets/spix/CMakePresets.json vendor/source/spix/CMakePresets.json
+
+  ## Задать каталог исходников Spix рабочим для команд CMake
+  WORKDIR /build/vendor/source/spix
+
+  ## Сгенерировать файлы сборки Ninja для Spix по пресету `default`
+  RUN cmake --preset default
+
+  ## По указанному пресету собрать библиотеки Spix: ядро и адаптер для
+  ## интерфейсов на Qt Quick
+  RUN cmake --build --preset default
+
+  ##
+  ## Установить Spix в `/build/vendor/install` для сборки исполняемого файла
+  ## приложения sample-0007 со встроенным сервером Spix
+  ##
+  ## Этот сервер позволяет сценариям Cucumber управлять интерфейсом приложения
+  ## через XML-RPC.
+  ##
+  RUN cmake --build --preset install
+
+  ## Задать рабочий каталог для исходников и команд CMake проекта `sample-0007`
+  WORKDIR /build/source
+
+  ## Скопировать исходники проекта и файлы CMake для тестовой сборки
+  COPY source/ .
+
+  ## Сгенерировать файлы сборки Ninja для `sample-0007` по пресету `test`
+  RUN cmake --preset test
+
+  ## Собрать `status-provider-test` для запуска модульных проверок через CTest
+  RUN cmake --build --preset test --target status-provider-test
+
 ## Подготовить образ для запуска собранного приложения
 ##
 ## На этом этапе устанавливаются зависимости для запуска и размещается

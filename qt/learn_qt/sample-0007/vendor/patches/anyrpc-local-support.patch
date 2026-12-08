@@ -44,3 +44,11 @@ index 0000000..653df8e
 +
 +unset(_anyrpc_prefix)
 +
+diff --git a/include/anyrpc/client.h b/include/anyrpc/client.h
+--- a/include/anyrpc/client.h
++++ b/include/anyrpc/client.h
+@@ -26,3 +26,3 @@
+-#if defined(__CYGWIN__)
++#if defined(__CYGWIN__) || defined(__linux__)
+ # include <sys/time.h>
+ #endif

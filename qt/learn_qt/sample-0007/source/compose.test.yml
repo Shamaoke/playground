@@ -1,0 +1,13 @@
+
+name: sample-0007-tests
+
+services:
+  unit-tests:
+    image: sample-0007:test
+    build:
+      context: ..
+      dockerfile: source/Dockerfile
+      target: test
+    network_mode: none
+    command: ["ctest", "--preset", "test"]
+
