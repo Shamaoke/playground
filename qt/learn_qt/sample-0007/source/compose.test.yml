@@ -11,3 +11,32 @@ services:
     network_mode: none
     command: ["ctest", "--preset", "test"]
 
+  integration-tests:
+    image: sample-0007:test
+    build:
+      context: ..
+      dockerfile: source/Dockerfile
+      target: test
+    ##
+    ## Запустить `xvfb-run` дочерним процессом с PID > 1
+    ##
+    ## Команда `xvfb-run` с PID 1 зависает в ожидании сигнала готовности от Xvfb.
+    ## С `init: true` PID 1 занимает служебный процесс Docker'а `docker-init`,
+    ## а `xvfb-run` получает произвольный PID от ядра. Для Xvfb важно, что PID
+    ## процесса `xvfb-run` больше `1`, в противном случае сигнал от Xvfb ему
+    ## отправлен не будет.
+    ##
+    init: true
+    ##
+    ## Оставить доступным внутренний адрес IP `127.0.0.1`, по которому Cucumber
+    ## обращается к Spix в том же контейнере
+    ##
+    ## Данный адрес IP определен в конструкторе класса `TestApplication`,
+    ## в файле `test_application.rb`.
+    ##
+    network_mode: none
+    environment:
+      QT_QPA_PLATFORM: xcb
+      QT_QUICK_BACKEND: software
+    command: ["xvfb-run", "--auto-servernum", "bundle", "exec", "cucumber"]
+

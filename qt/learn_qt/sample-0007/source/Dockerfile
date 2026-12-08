@@ -77,11 +77,54 @@ FROM install AS test
   ## Установить Git для загрузки исходников зависимостей Spix и AnyRPC
   RUN apk add git
 
-  ## Задать общий рабочий каталог для исходников приложения и зависимостей
-  WORKDIR /build
+  ## Установить `xvfb-run` для запуска Cucumber с виртуальным экраном внутри
+  ## контейнера
+  RUN apk add xvfb-run
 
+  ## Установить Ruby для запуска интеграционных сценариев Cucumber
+  RUN apk add ruby
+
+  ## Установить заголовочные файлы Ruby для сборки расширения гема `bigdecimal` на C
+  RUN apk add ruby-dev
+
+  ##
+  ## Создать пользователя `tester` для сборки приложения и запуска тестов
+  ##
+  ## В домашнем каталоге `/home/tester` будут размещаться исходники и файлы
+  ## сборки. Опция `--disabled-password` (`-D`) создаёт учётную запись без
+  ## задания пароля.
+  ##
+  RUN adduser --disabled-password tester
+
+  ## Задать каталог установки гемов
+  ENV GEM_HOME=/home/tester/.gem
+
+  ## Добавить каталог команд гемов в `PATH`, чтобы оболочка находила `bundle`
+  ENV PATH="${GEM_HOME}/bin:${PATH}"
+
+  ## Выполнять последующие команды от указанного пользователя
+  USER tester
+
+  ##
+  ## Установить Bundler заданной версии для управления зависимостями кода Ruby
+  ##
+  ## Фиксированная версия необходима для стабильной беспроблемной сборки. При
+  ## необходимости версия может быть изменена при условии, что на ней
+  ## не возникает проблем.
+  ##
+  RUN gem install bundler --version 4.0.20 --no-document
+
+  ## Задать общий рабочий каталог для исходников приложения и зависимостей
+  WORKDIR /home/tester
+
+  ##
   ## Скопировать в образ патчи для AnyRPC и Spix
-  COPY vendor/patches/ vendor/patches/
+  ##
+  ## При копировании Docker создаёт каталог `vendor`. Опция
+  ## `--chown=tester:tester` назначает `tester` его владельцем, чтобы он
+  ## мог создать `vendor/source` для клонирования AnyRPC и Spix.
+  ##
+  COPY --chown=tester:tester vendor/patches/ vendor/patches/
 
   ## Скопировать пресеты CMake для сборки и установки AnyRPC и Spix
   COPY vendor/presets/ vendor/presets/
@@ -107,7 +150,7 @@ FROM install AS test
   RUN cp vendor/presets/anyrpc/CMakePresets.json vendor/source/anyrpc/CMakePresets.json
 
   ## Задать каталог исходников AnyRPC рабочим для команд CMake
-  WORKDIR /build/vendor/source/anyrpc
+  WORKDIR /home/tester/vendor/source/anyrpc
 
   ## Сгенерировать файлы сборки Ninja для AnyRPC по пресету `default`
   RUN cmake --preset default
@@ -115,11 +158,11 @@ FROM install AS test
   ## Собрать разделяемую библиотеку AnyRPC по пресету `default`
   RUN cmake --build --preset default
 
-  ## Установить AnyRPC в `/build/vendor/install` для последующей сборки Spix
+  ## Установить AnyRPC в `/home/tester/vendor/install` для последующей сборки Spix
   RUN cmake --build --preset install
 
-  ## Вернуться в `/build` для подготовки исходников Spix
-  WORKDIR /build
+  ## Вернуться в `/home/tester` для подготовки исходников Spix
+  WORKDIR /home/tester
 
   ##
   ## Клонировать репозиторий Spix
@@ -154,7 +197,7 @@ FROM install AS test
   RUN cp vendor/presets/spix/CMakePresets.json vendor/source/spix/CMakePresets.json
 
   ## Задать каталог исходников Spix рабочим для команд CMake
-  WORKDIR /build/vendor/source/spix
+  WORKDIR /home/tester/vendor/source/spix
 
   ## Сгенерировать файлы сборки Ninja для Spix по пресету `default`
   RUN cmake --preset default
@@ -164,8 +207,8 @@ FROM install AS test
   RUN cmake --build --preset default
 
   ##
-  ## Установить Spix в `/build/vendor/install` для сборки исполняемого файла
-  ## приложения sample-0007 со встроенным сервером Spix
+  ## Установить Spix в `/home/tester/vendor/install` для сборки исполняемого
+  ## файла приложения sample-0007 со встроенным сервером Spix
   ##
   ## Этот сервер позволяет сценариям Cucumber управлять интерфейсом приложения
   ## через XML-RPC.
@@ -173,16 +216,28 @@ FROM install AS test
   RUN cmake --build --preset install
 
   ## Задать рабочий каталог для исходников и команд CMake проекта `sample-0007`
-  WORKDIR /build/source
+  WORKDIR /home/tester/source
 
+  ##
   ## Скопировать исходники проекта и файлы CMake для тестовой сборки
-  COPY source/ .
+  ##
+  ## `--chown=tester:tester` назначает `tester` владельцем скопированных файлов.
+  ## Bundler работает от его имени и сможет обновить `Gemfile.lock`, если
+  ## изменятся зависимости в `Gemfile`.
+  ##
+  COPY --chown=tester:tester source/ .
 
   ## Сгенерировать файлы сборки Ninja для `sample-0007` по пресету `test`
   RUN cmake --preset test
 
   ## Собрать `status-provider-test` для запуска модульных проверок через CTest
   RUN cmake --build --preset test --target status-provider-test
+
+  ## Собрать приложение `sample-0007` с поддержкой Spix для интеграционных тестов
+  RUN cmake --build --preset test --target sample-0007
+
+  ## Установить зависимости для используемого в проекте кода Ruby
+  RUN bundle install
 
 ## Подготовить образ для запуска собранного приложения
 ##
