@@ -38,7 +38,7 @@ services:
     environment:
       QT_QPA_PLATFORM: xcb
       QT_QUICK_BACKEND: software
-    command: ["xvfb-run", "--auto-servernum", "bundle", "exec", "cucumber"]
+    command: ["xvfb-run", "--auto-servernum", "bundle", "exec", "cucumber", "--profile", "development"]
 
   test-integration-headed:
     image: sample-0007:test
@@ -55,5 +55,5 @@ services:
       STEP_DELAY: "${STEP_DELAY:-2}"
     volumes:
       - /tmp/.X11-unix:/tmp/.X11-unix:ro
-    command: ["bundle", "exec", "cucumber"]
+    command: ["bundle", "exec", "cucumber", "--profile", "acceptance"]
 

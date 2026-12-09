@@ -1,1 +1,5 @@
-default: --publish-quiet --no-snippets
+default: --publish-quiet --no-snippets --format Custom::Formatter::Pretty
+
+development: --profile default
+
+acceptance: --profile default --no-source
