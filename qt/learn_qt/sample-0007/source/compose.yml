@@ -4,6 +4,7 @@ name: sample-0007
 services:
   app:
     image: sample-0007:release
+    init: true
     network_mode: none
     container_name: sample-0007
     build:

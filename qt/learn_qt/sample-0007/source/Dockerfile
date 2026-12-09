@@ -259,6 +259,12 @@ FROM ${BASE} AS run
   ## Перенести исполняемый файл, собранный на этапе `build` в образ запуска
   COPY --from=build /build/build-release/sample-0007 /usr/local/bin/sample-0007
 
+  ## Создать пользователя `user` для запуска приложения с обычными правами
+  RUN adduser --disabled-password user
+
+  ## Выполнять последующие команды от указанного пользователя
+  USER user
+
   ## Запустить приложение при старте контейнера
   ENTRYPOINT ["/usr/local/bin/sample-0007"]
 
