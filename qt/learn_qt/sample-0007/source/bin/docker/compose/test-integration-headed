@@ -1,0 +1,13 @@
+#! /usr/bin/env zsh
+
+declare cfile="${0:A:h:h:h:h}/compose.test.yml"
+
+function main TRAPEXIT {
+
+  ## Собрать тестовый образ и запустить Cucumber с окном приложения на хосте
+  docker compose --progress quiet --file "$cfile" run --rm --build test-integration-headed
+
+  ## Удалить тестовый образ после прогона
+  docker compose --progress quiet --file "$cfile" down --rmi all test-integration-headed
+}
+

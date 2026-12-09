@@ -239,6 +239,9 @@ FROM install AS test
   ## Установить зависимости для используемого в проекте кода Ruby
   RUN bundle install
 
+  ## Добавить шрифт `Iosevka Aile Semibold` для использования в интерфейсе приложения
+  COPY source/assets/fonts/iosevka-aile-semibold.ttf /usr/share/fonts/iosevka-aile/
+
 ## Подготовить образ для запуска собранного приложения
 ##
 ## На этом этапе устанавливаются зависимости для запуска и размещается
@@ -253,7 +256,7 @@ FROM ${BASE} AS run
   ## Установить модули QML и Qt Quick для обеспечения работы интерфейса приложения
   RUN apk add qt6-qtdeclarative
 
-  ## Добавить шрифт `Iosevka Aile Semibold` для использвании в интерфейсе приложения
+  ## Добавить шрифт `Iosevka Aile Semibold` для использования в интерфейсе приложения
   COPY source/assets/fonts/iosevka-aile-semibold.ttf /usr/share/fonts/iosevka-aile/
 
   ## Перенести исполняемый файл, собранный на этапе `build` в образ запуска

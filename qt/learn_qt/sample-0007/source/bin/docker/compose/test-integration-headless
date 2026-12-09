@@ -5,9 +5,9 @@ declare cfile="${0:A:h:h:h:h}/compose.test.yml"
 function main TRAPEXIT {
 
   ## Собрать тестовый образ и запустить Cucumber с виртуальным экраном
-  docker compose --progress quiet --file "$cfile" run --rm --build integration-tests
+  docker compose --progress quiet --file "$cfile" run --rm --build test-integration-headless
 
   ## Удалить тестовый образ после прогона
-  docker compose --progress quiet --file "$cfile" down --rmi all integration-tests
+  docker compose --progress quiet --file "$cfile" down --rmi all test-integration-headless
 }
 

@@ -2,7 +2,7 @@
 name: sample-0007-tests
 
 services:
-  unit-tests:
+  test-unit:
     image: sample-0007:test
     build:
       context: ..
@@ -11,7 +11,7 @@ services:
     network_mode: none
     command: ["ctest", "--preset", "test"]
 
-  integration-tests:
+  test-integration-headless:
     image: sample-0007:test
     build:
       context: ..
@@ -39,4 +39,21 @@ services:
       QT_QPA_PLATFORM: xcb
       QT_QUICK_BACKEND: software
     command: ["xvfb-run", "--auto-servernum", "bundle", "exec", "cucumber"]
+
+  test-integration-headed:
+    image: sample-0007:test
+    build:
+      context: ..
+      dockerfile: source/Dockerfile
+      target: test
+    init: true
+    network_mode: none
+    environment:
+      DISPLAY:
+      QT_QPA_PLATFORM: xcb
+      QT_QUICK_BACKEND: software
+      STEP_DELAY: "${STEP_DELAY:-2}"
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:ro
+    command: ["bundle", "exec", "cucumber"]
 

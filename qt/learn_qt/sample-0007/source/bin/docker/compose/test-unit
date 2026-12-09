@@ -12,14 +12,14 @@ function main TRAPEXIT {
   ##
   ## + `--file "$cfile"` указать путь к файлу Compose;
   ##
-  ## + `run unit-tests` запустить выбранный сервис в новом контейнере;
+  ## + `run test-unit` запустить выбранный сервис в новом контейнере;
   ##
   ## + `--rm` удалить контейнер после завершения команды сервиса;
   ##
   ## + `--build` запустить сборку образа из текущих исходников без попытки
   ##   его загрузки из реестра.
   ##
-  docker compose --progress quiet --file "$cfile" run --rm --build unit-tests
+  docker compose --progress quiet --file "$cfile" run --rm --build test-unit
 
   ##
   ## Удалить тестовый образ после прогона:
@@ -28,10 +28,10 @@ function main TRAPEXIT {
   ##
   ## + `--file "$cfile"` указать путь к файлу Compose;
   ##
-  ## + `down unit-tests` выполнить очистку только указанного сервиса;
+  ## + `down test-unit` выполнить очистку только указанного сервиса;
   ##
   ## + `--rmi all` удалить образ сервиса.
   ##
-  docker compose --progress quiet --file "$cfile" down --rmi all unit-tests
+  docker compose --progress quiet --file "$cfile" down --rmi all test-unit
 }
 
