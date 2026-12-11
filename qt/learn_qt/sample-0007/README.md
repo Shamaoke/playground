@@ -1,3 +1,4 @@
+
 # Qt Quick и Spix: sample-0007 #
 
 Учебный пример Qt Quick приложения с модульными тестами Qt Test
@@ -54,7 +55,7 @@ Ruby-зависимости объявлены в `source/Gemfile`, версии
 сборке Spix. Пресет включает XML-RPC и разделяемую библиотеку; примеры,
 тесты, MessagePack и log4cplus отключены.
 
-```sh
+```
 mkdir -p vendor/source
 git clone https://github.com/sgieseking/anyrpc.git vendor/source/anyrpc
 git -C vendor/source/anyrpc checkout --detach b1949b3d40849229055ae75cf5334b9d08579502
@@ -64,7 +65,7 @@ cp vendor/presets/anyrpc/CMakePresets.json vendor/source/anyrpc/CMakePresets.jso
 
 В каталоге `vendor/source/anyrpc` выполните:
 
-```sh
+```
 cmake --preset default
 cmake --build --preset default
 cmake --build --preset install
@@ -95,7 +96,7 @@ cmake --build --preset install
 
 Из каталога `sample-0007` выполните:
 
-```sh
+```
 git clone https://github.com/faaxm/spix.git vendor/source/spix
 git -C vendor/source/spix checkout --detach 57cf7105e1250b999104d6439df7f449ba1afe93
 git -C vendor/source/spix apply ../../patches/spix-local-support.patch
@@ -104,7 +105,7 @@ cp vendor/presets/spix/CMakePresets.json vendor/source/spix/CMakePresets.json
 
 В каталоге `vendor/source/spix` выполните:
 
-```sh
+```
 cmake --preset default
 cmake --build --preset default
 cmake --build --preset install
@@ -119,7 +120,7 @@ cmake --build --preset install
 В каталоге `source` настройте установку гемов внутри проекта и установите
 зависимости из `Gemfile.lock`:
 
-```sh
+```
 bundle config set --local path ../vendor/bundle
 bundle install
 ```
@@ -134,7 +135,7 @@ bundle install
 Обычная отладочная сборка использует `Debug` и `BUILD_TESTING=OFF`.
 Spix, AnyRPC и Qt Test для неё не требуются.
 
-```sh
+```
 cmake --preset debug
 cmake --build --preset debug
 ```
@@ -148,7 +149,7 @@ cmake --build --preset debug
 Clang `-Oz`, флаг компоновщика `--strip-all` и межмодульная оптимизация LTO.
 Spix, AnyRPC и Qt Test для этой сборки не требуются.
 
-```sh
+```
 cmake --preset release
 cmake --build --preset release
 ```
@@ -159,7 +160,7 @@ cmake --build --preset release
 Для неё требуются Qt Test и предварительно собранные и установленные
 зависимости Spix и AnyRPC.
 
-```sh
+```
 cmake --preset test
 cmake --build --preset test
 ```
@@ -182,20 +183,20 @@ cmake --build --preset test
 
 Отладочная сборка:
 
-```sh
+```
 ../build-debug/sample-0007
 ```
 
 Релизная сборка:
 
-```sh
+```
 ../build-release/sample-0007
 ```
 
 Окно поддерживает те же действия и статусы. Сервер Spix в обеих сборках
 отсутствует.
 
-### Релизная сборка в Docker ###
+### Релизная сборка в Докере ###
 
 Для запуска нужны Docker с Compose, Zsh и графическая сессия X11.
 Выполняйте команды из корня `sample-0007`, в терминале с заданной
@@ -207,7 +208,7 @@ X-сервера через `/tmp/.X11-unix`.
 
 Создайте локальные ссылки на скрипты:
 
-```sh
+```
 mkdir -p bin
 ln -sfn ../source/bin/docker/compose/up bin/up
 ln -sfn ../source/bin/docker/compose/down bin/down
@@ -215,20 +216,20 @@ ln -sfn ../source/bin/docker/compose/down bin/down
 
 Соберите образ и запустите приложение в фоне:
 
-```sh
+```
 docker compose --file source/compose.yml build
 ./bin/up
 ```
 
 Чтобы следить за выводом приложения, выполните:
 
-```sh
+```
 docker compose --file source/compose.yml logs --follow
 ```
 
 Чтобы остановить сервис и удалить его контейнер и образ, выполните:
 
-```sh
+```
 ./bin/down
 ```
 
@@ -240,7 +241,7 @@ docker compose --file source/compose.yml logs --follow
 
 Из каталога `sample-0007` создайте или обновите ссылки:
 
-```sh
+```
 mkdir -p bin
 ln -sfn ../source/client.rb bin/client
 ln -sfn ../build-test/sample-0007 bin/server
@@ -248,7 +249,7 @@ ln -sfn ../build-test/sample-0007 bin/server
 
 В каталоге `bin` выполните:
 
-```sh
+```
 BUNDLE_GEMFILE=../source/Gemfile bundle exec ./client
 ```
 
@@ -265,7 +266,7 @@ BUNDLE_GEMFILE=../source/Gemfile bundle exec ./client
 
 Ожидаемый вывод:
 
-```text
+```
 Текущий статус: Готов!
 Текущий статус: Клик мышью!
 Текущий статус: Нажат пробел!
@@ -281,7 +282,7 @@ BUNDLE_GEMFILE=../source/Gemfile bundle exec ./client
 
 ### Модульные тесты Qt ###
 
-```sh
+```
 ctest --preset test
 ```
 
@@ -292,7 +293,7 @@ CTest запускает `status-provider-test`, проверяющий три �
 
 После установки Ruby-зависимостей выполните:
 
-```sh
+```
 bundle exec cucumber
 ```
 
@@ -302,7 +303,7 @@ bundle exec cucumber
 
 Для визуального наблюдения за выполнением шагов задайте паузу в секундах:
 
-```sh
+```
 STEP_DELAY=2 bundle exec cucumber
 ```
 
@@ -311,3 +312,52 @@ STEP_DELAY=2 bundle exec cucumber
 фиксированная пауза `0.1` секунды между нажатием и отпусканием находится
 внутри шагов мыши и клавиатуры и настраивается отдельно от `STEP_DELAY`
 непосредственно в коде шагов.
+
+## Тестирование в Докере ##
+
+Запуск сценариев тестирования осуществляется из корня `sample-0007`. Каждый
+сценарий собирает образ `sample-0007:test`, запускает заданный сервис
+из `source/compose.test.yml`, а после прогона тестов осуществляет удаление образа.
+
+Модульные тесты и интеграционные тесты с виртуальным экраном можно запускать
+без сервера X на хосте, например, в голой консоли или по SSH.
+
+### Модульные тесты Qt через CTest ###
+
+Модульные тесты запускаются следующей командой.
+
+```
+./source/bin/docker/compose/test-unit
+```
+
+### Интеграционные тесты Cucumber с виртуальным экраном Xvfb ###
+
+Интеграционные тесты с использованием виртуального экрана Xvfb запускаются следующей командой.
+
+```
+./source/bin/docker/compose/test-integration-headless
+```
+
+При прогоне заданный для тестов этого типа профиль Cucumber'а — `development`
+задает вывод путей к файлам и номеров строк сценариев и шагов.
+
+### Интеграционные тесты Cucumber с окном приложения на рабочем столе ###
+
+Подготовьте X11-сессию и доступ к ней так же, как для [релизной сборки в Docker](#релизная-сборка-в-докере).
+
+Интеграционные тесты с использованием реального экрана хоста запускаются следующей командой.
+
+```
+./source/bin/docker/compose/test-integration-headed
+```
+
+Профиль `acceptance` скрывает пути к файлам и номера строк.
+
+В этом режиме после каждого успешного шага по умолчанию выдерживается
+пауза в две секунды. Чтобы изменить её, задайте `STEP_DELAY` в секундах
+перед командой запуска.
+
+```
+STEP_DELAY=0 ./source/bin/docker/compose/test-integration-headed
+```
+
